@@ -19,8 +19,11 @@ namespace APP\plugins\generic\staticPages;
 use APP\core\Application;
 use APP\plugins\generic\staticPages\classes\StaticPage;
 use APP\template\TemplateManager;
+use Illuminate\Http\Response;
 use PKP\core\PKPRequest;
 use PKP\security\Role;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 class StaticPagesHandler extends \APP\handler\Handler
 {
@@ -62,6 +65,16 @@ class StaticPagesHandler extends \APP\handler\Handler
         $roles = $this->getAuthorizedContextObject(Application::ASSOC_TYPE_USER_ROLES);
         if (!$this->staticPage->getId() && count(array_intersect([Role::ROLE_ID_MANAGER, Role::ROLE_ID_SITE_ADMIN], $roles)) == 0) {
             throw new \Exception('The current user is not permitted to preview.');
+        }
+
+        // The preview is requested by the form: a POST request with the CSRF token.
+        if (!$this->staticPage->getId()) {
+            if (!$request->isPost()) {
+                throw new MethodNotAllowedHttpException(['POST']);
+            }
+            if (!$request->checkCSRF()) {
+                throw new HttpException(Response::HTTP_FORBIDDEN);
+            }
         }
 
         // Assign the template vars needed and display
