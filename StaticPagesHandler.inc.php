@@ -65,6 +65,11 @@ class StaticPagesHandler extends Handler {
 			fatalError('The current user is not permitted to preview.');
 		}
 
+		// The preview is requested by the form: a POST request with the CSRF token.
+		if (!self::$staticPage->getId() && (!$request->isPost() || !$request->checkCSRF())) {
+			fatalError('The preview is only available as a POST request with a valid CSRF token.');
+		}
+
 		// Assign the template vars needed and display
 		$templateMgr = TemplateManager::getManager($request);
 		$this->setupTemplate($request);
